@@ -1,14 +1,20 @@
+using System.Collections.Generic;
+using System.Text.Json.Nodes;
+
 namespace Tassi.Exceptions;
 
-/// <summary>
-/// Exception pour les ressources non trouvées
-/// </summary>
-public class NotFoundException : TassiException
+/// <summary>HTTP 404: the resource does not exist.</summary>
+public class NotFoundException : ApiException
 {
-    public NotFoundException() : base() { }
-
-    public NotFoundException(string message) : base(message) { }
-
-    public NotFoundException(string message, Exception innerException)
-        : base(message, innerException) { }
+    /// <inheritdoc/>
+    public NotFoundException(
+        string message,
+        int statusCode,
+        IReadOnlyList<string>? messages = null,
+        JsonObject? errors = null,
+        string? model = null,
+        string responseBody = "")
+        : base(message, statusCode, messages, errors, model, responseBody)
+    {
+    }
 }

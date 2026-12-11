@@ -1,14 +1,19 @@
+using System;
+
 namespace Tassi.Exceptions;
 
-/// <summary>
-/// Exception de base pour toutes les erreurs Tassi
-/// </summary>
+/// <summary>Parent of every exception thrown by the library.</summary>
 public class TassiException : Exception
 {
-    public TassiException() : base() { }
+    /// <inheritdoc/>
+    public TassiException(string message)
+        : base(message)
+    {
+    }
 
-    public TassiException(string message) : base(message) { }
-
-    public TassiException(string message, Exception innerException)
-        : base(message, innerException) { }
+    /// <inheritdoc/>
+    public TassiException(string message, Exception? innerException)
+        : base(message, innerException)
+    {
+    }
 }
