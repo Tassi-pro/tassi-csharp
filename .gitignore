@@ -1,4 +1,4 @@
-# Build
+# Build output
 bin/
 obj/
 out/
@@ -9,13 +9,11 @@ out/
 .idea/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
 
 # NuGet
 *.nupkg
+*.snupkg
 packages/
-.nuget/
 
 # Test results
 TestResults/
@@ -25,13 +23,6 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Configuration
-appsettings.json
-appsettings.*.json
-!appsettings.example.json
-
-# Logs
+# Environment and logs
+.env
 *.log
-
-# Tests réels (contient la clé API)
-TestRealApi/

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <RootNamespace>Tassi</RootNamespace>
+    <AssemblyName>Tassi</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Single source of the version: also read at runtime for the User-Agent. -->
+    <Version>0.1.0</Version>
+
+    <PackageId>Tassi</PackageId>
+    <Authors>Tassi</Authors>
+    <Company>Tassi</Company>
+    <Description>Official .NET library for the Tassi logistics API: shipping rates, shipments, labels, tracking, pickup points, webhooks and wallet.</Description>
+    <PackageTags>tassi;shipping;logistics;api;sdk</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://docs.tassi.pro</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Tassi-pro/tassi-csharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>See CHANGELOG.md</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\CHANGELOG.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="Tassi.Tests" />
+  </ItemGroup>
+
+</Project>

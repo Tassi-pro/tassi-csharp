@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{D6DF4D72-6FBD-40CE-831D-8174C667611F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tassi", "src\Tassi\Tassi.csproj", "{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{81FA7756-71E5-4D4E-9A40-6387EA1FFF01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tassi.Tests", "tests\Tassi.Tests\Tassi.Tests.csproj", "{A4C013A4-07FF-4B94-87F6-70BF039E2431}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4C013A4-07FF-4B94-87F6-70BF039E2431}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4C013A4-07FF-4B94-87F6-70BF039E2431}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4C013A4-07FF-4B94-87F6-70BF039E2431}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4C013A4-07FF-4B94-87F6-70BF039E2431}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F1F018B4-39AF-4BDC-865F-E74A5AA15F0B} = {D6DF4D72-6FBD-40CE-831D-8174C667611F}
+		{A4C013A4-07FF-4B94-87F6-70BF039E2431} = {81FA7756-71E5-4D4E-9A40-6387EA1FFF01}
+	EndGlobalSection
+EndGlobal
