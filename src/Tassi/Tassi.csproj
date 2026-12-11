@@ -7,7 +7,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <!-- Single source of the version: also read at runtime for the User-Agent. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
 
     <PackageId>Tassi</PackageId>
     <Authors>Tassi</Authors>
