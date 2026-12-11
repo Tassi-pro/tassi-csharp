@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,10 +19,9 @@ public sealed class Wallet : AbstractService
     }
 
     /// <summary>
-    /// Gets the wallet. The API returns the amounts as JSON numbers: they come back as strings ("988.65").
+    /// Gets the wallet: <c>{wallet: {balance, held_amount, available_balance, currency, last_move_date}}</c>.
+    /// The API returns the amounts as JSON numbers: they come back as strings ("988.65").
     /// </summary>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{wallet: {balance, held_amount, available_balance, currency, last_move_date}}</c>.</returns>
     public async Task<JsonObject> GetAsync(CancellationToken cancellationToken = default)
     {
         var data = await Transport.SendAsync("GET", "/marketplace_module/wallet", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -40,12 +41,7 @@ public sealed class Wallet : AbstractService
         return data;
     }
 
-    /// <summary>Lists the wallet movements.</summary>
-    /// <param name="type">Only this movement type: see <see cref="WalletMovementType"/>.</param>
-    /// <param name="page">Page number.</param>
-    /// <param name="perPage">Page size.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{wallet_movements: [...], meta: {...}}</c>.</returns>
+    /// <summary>Lists the wallet movements, optionally of one <see cref="WalletMovementType"/>: <c>{wallet_movements, meta}</c>.</summary>
     /// <exception cref="InvalidParametersException">The type is neither "credit" nor "debit".</exception>
     public Task<JsonObject> HistoryAsync(
         string? type = null,
@@ -53,7 +49,7 @@ public sealed class Wallet : AbstractService
         int? perPage = null,
         CancellationToken cancellationToken = default)
     {
-        if (type is not null && !System.Linq.Enumerable.Contains(WalletMovementType.All, type))
+        if (type is not null && !WalletMovementType.All.Contains(type))
         {
             throw new InvalidParametersException("type must be \"credit\" or \"debit\".");
         }
@@ -61,7 +57,7 @@ public sealed class Wallet : AbstractService
         return Transport.SendAsync(
             "GET",
             "/marketplace_module/wallet/history",
-            Query(("type", type), ("page", page), ("per_page", perPage)),
+            new Dictionary<string, object?> { ["type"] = type, ["page"] = page, ["per_page"] = perPage },
             cancellationToken: cancellationToken);
     }
 }

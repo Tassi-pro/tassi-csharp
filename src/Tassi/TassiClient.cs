@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Tassi.Exceptions;
@@ -38,7 +40,8 @@ public sealed class TassiClient : IDisposable
     {
         options ??= new TassiClientOptions();
         var key = (apiKey ?? string.Empty).Trim();
-        if (!IsSecretApiKey(key))
+        // No inner space or line break: it would end up, in clear, in a header error.
+        if (!Regex.IsMatch(key, "^tassi_sec_[A-Za-z0-9_-]+$"))
         {
             // The key is never echoed: it may be a pasted secret.
             throw new InvalidParametersException("Invalid API key: only a \"tassi_sec_…\" secret key is accepted.");
@@ -67,7 +70,7 @@ public sealed class TassiClient : IDisposable
             throw new InvalidParametersException("maxRetries cannot be negative.");
         }
 
-        var userAgent = $"tassi-csharp/{SdkVersion.Current} .NET/{Environment.Version.Major}.{Environment.Version.Minor}";
+        var userAgent = $"tassi-csharp/{Version} .NET/{Environment.Version.Major}.{Environment.Version.Minor}";
         if (!string.IsNullOrEmpty(options.UserAgentSuffix))
         {
             userAgent += " " + options.UserAgentSuffix;
@@ -80,7 +83,7 @@ public sealed class TassiClient : IDisposable
             ownedHttpClient = options.HttpMessageHandler is null
                 ? new HttpClient()
                 : new HttpClient(options.HttpMessageHandler, disposeHandler: false);
-            ownedHttpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+            ownedHttpClient.Timeout = Timeout.InfiniteTimeSpan;
             httpClient = ownedHttpClient;
         }
 
@@ -96,7 +99,7 @@ public sealed class TassiClient : IDisposable
     }
 
     /// <summary>The library version, from the package.</summary>
-    public static string Version => SdkVersion.Current;
+    public static string Version { get; } = ReadVersion();
 
     /// <summary>Shipping rates.</summary>
     public Rates Rates { get; }
@@ -119,14 +122,13 @@ public sealed class TassiClient : IDisposable
     /// <summary>Your wallet.</summary>
     public Wallet Wallet { get; }
 
-    /// <summary>Direct call to an operation the library does not expose yet.</summary>
+    /// <summary>Direct call to an operation the library does not expose yet; returns the JSON object the API answers.</summary>
     /// <param name="method">HTTP method.</param>
     /// <param name="path">API path, e.g. "/countries".</param>
     /// <param name="query">Query parameters; null values are skipped.</param>
     /// <param name="body">Body, serialized as JSON.</param>
     /// <param name="options">An idempotency key, if the call creates something. Without one, only a GET is retried.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The JSON object returned by the API.</returns>
     public Task<JsonObject> RequestAsync(
         string method,
         string path,
@@ -145,23 +147,18 @@ public sealed class TassiClient : IDisposable
     /// <summary>Disposes the internal <see cref="HttpClient"/>. A client you passed in is left alone.</summary>
     public void Dispose() => ownedHttpClient?.Dispose();
 
-    /// <summary>A secret key, with no inner space or line break (it would end up, in clear, in a header error).</summary>
-    private static bool IsSecretApiKey(string key)
+    private static string ReadVersion()
     {
-        if (!key.StartsWith(SecretKeyPrefix, StringComparison.Ordinal))
+        var informational = typeof(TassiClient).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (string.IsNullOrEmpty(informational))
         {
-            return false;
+            return "0.0.0";
         }
 
-        foreach (var c in key)
-        {
-            var allowed = c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' or '-';
-            if (!allowed)
-            {
-                return false;
-            }
-        }
+        // The SDK may append "+<commit>" to the informational version.
+        var plus = informational!.IndexOf('+');
 
-        return true;
+        return plus == -1 ? informational : informational.Substring(0, plus);
     }
 }

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tassi.Exceptions;
 
@@ -22,14 +23,7 @@ public static class Webhook
     private const string TimestampKey = "t";
     private const string SignatureKey = "v1";
 
-    /// <summary>Verifies the signature, then decodes the event.</summary>
-    /// <param name="payload">The raw request body.</param>
-    /// <param name="signatureHeader">The <c>Tassi-Signature</c> header.</param>
-    /// <param name="secret">The endpoint secret.</param>
-    /// <param name="toleranceSeconds">Maximum accepted age, in seconds.</param>
-    /// <param name="now">Current time in Unix seconds (for tests).</param>
-    /// <returns>The event: <c>{id, type, created_at, data: {object: {...}}}</c>.</returns>
-    /// <exception cref="SignatureVerificationException">The signature is missing, invalid or too old.</exception>
+    /// <summary>Same as the overload taking several secrets, with one secret.</summary>
     public static JsonObject ConstructEvent(
         string payload,
         string? signatureHeader,
@@ -38,7 +32,7 @@ public static class Webhook
         long? now = null) =>
         ConstructEvent(payload, signatureHeader, new[] { secret }, toleranceSeconds, now);
 
-    /// <summary>Verifies the signature against several secrets (old and new during a rotation), then decodes the event.</summary>
+    /// <summary>Verifies the signature against several secrets (old and new during a rotation), then decodes the event. Pass the RAW body.</summary>
     /// <param name="payload">The raw request body.</param>
     /// <param name="signatureHeader">The <c>Tassi-Signature</c> header.</param>
     /// <param name="secrets">The endpoint secrets: one, or two during a rotation.</param>
@@ -61,7 +55,7 @@ public static class Webhook
         {
             parsed = JsonNode.Parse(payload);
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException)
+        catch (Exception e) when (e is JsonException or ArgumentException)
         {
             throw new SignatureVerificationException("Unreadable webhook body: " + e.Message, e);
         }
@@ -74,13 +68,7 @@ public static class Webhook
         return root;
     }
 
-    /// <summary>Verifies a webhook signature. Pass the RAW body, before any JSON parsing.</summary>
-    /// <param name="payload">The raw request body.</param>
-    /// <param name="signatureHeader">The <c>Tassi-Signature</c> header.</param>
-    /// <param name="secret">The endpoint secret.</param>
-    /// <param name="toleranceSeconds">Maximum accepted age, in seconds.</param>
-    /// <param name="now">Current time in Unix seconds (for tests).</param>
-    /// <exception cref="SignatureVerificationException">The signature is missing, invalid or too old.</exception>
+    /// <summary>Same as the overload taking several secrets, with one secret.</summary>
     public static void Verify(
         string payload,
         string? signatureHeader,

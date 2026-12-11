@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,7 +22,7 @@ public sealed class Shipments : AbstractService
     {
     }
 
-    /// <summary>Creates a shipment and returns its delivery options.</summary>
+    /// <summary>Creates a shipment and returns its delivery options: <c>{shipment, delivery_options}</c>.</summary>
     /// <param name="parameters">
     /// <c>{pickup_point_id | pickup_point, customer_id | customer, package: {weight, items: [...]}}</c>,
     /// as a dictionary or an anonymous object.
@@ -29,7 +30,6 @@ public sealed class Shipments : AbstractService
     /// <param name="international">True if destination and pickup are in different countries: an HS code is then required per item.</param>
     /// <param name="options">Idempotency key; a random one is generated when absent.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{shipment: {...}, delivery_options: [...]}</c>.</returns>
     /// <exception cref="InvalidParametersException">Parameters are missing or invalid; every problem is listed.</exception>
     public Task<JsonObject> CreateAsync(
         object parameters,
@@ -37,16 +37,15 @@ public sealed class Shipments : AbstractService
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        ValidateCreate(Json.ToElement(parameters), international);
+        var element = Json.ToElement(parameters);
+        ValidateCreate(element, international);
 
-        return Transport.SendAsync("POST", "/shipments", body: parameters, idempotencyKey: Key(options), cancellationToken: cancellationToken);
+        return Transport.SendAsync("POST", "/shipments", body: element, idempotencyKey: Key(options), cancellationToken: cancellationToken);
     }
 
-    /// <summary>Chooses a delivery option and holds the funds.</summary>
-    /// <param name="routeId">The <c>route.id</c> of the chosen delivery option.</param>
-    /// <param name="options">Idempotency key; a random one is generated when absent.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{message, data: {package, confirmed_route, transport_requests}}</c>.</returns>
+    /// <summary>
+    /// Chooses a delivery option by its <c>route.id</c> and holds the funds: <c>{message, data: {package, confirmed_route, transport_requests}}</c>.
+    /// </summary>
     public Task<JsonObject> ConfirmAsync(long routeId, RequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         _ = Id(routeId);
@@ -64,7 +63,6 @@ public sealed class Shipments : AbstractService
     /// <param name="reason">Why the shipment is cancelled.</param>
     /// <param name="options">Idempotency key; a random one is generated when absent.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The API answer.</returns>
     public Task<JsonObject> CancelAsync(
         long id,
         string? reason = null,
@@ -77,19 +75,11 @@ public sealed class Shipments : AbstractService
             idempotencyKey: Key(options),
             cancellationToken: cancellationToken);
 
-    /// <summary>Gets a package.</summary>
-    /// <param name="id">The package id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{package: {...}}</c>.</returns>
+    /// <summary>Gets a package by id: <c>{package}</c>.</summary>
     public Task<JsonObject> GetAsync(long id, CancellationToken cancellationToken = default) =>
         Transport.SendAsync("GET", $"/packages/{Id(id)}", cancellationToken: cancellationToken);
 
-    /// <summary>Searches shipments.</summary>
-    /// <param name="query">Free text, e.g. a tracking number.</param>
-    /// <param name="page">Page number.</param>
-    /// <param name="perPage">Page size.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{data: [...], pagination: {...}}</c>.</returns>
+    /// <summary>Searches shipments by free text, e.g. a tracking number: <c>{data, pagination}</c>.</summary>
     public Task<JsonObject> SearchAsync(
         string? query = null,
         int? page = null,
@@ -98,13 +88,10 @@ public sealed class Shipments : AbstractService
         Transport.SendAsync(
             "GET",
             "/shipments/search",
-            Query(("q", query), ("page", page), ("per_page", perPage)),
+            new Dictionary<string, object?> { ["q"] = query, ["page"] = page, ["per_page"] = perPage },
             cancellationToken: cancellationToken);
 
-    /// <summary>Finds a delivery option by its type in the <see cref="CreateAsync"/> response. Never charge its <c>cost</c>.</summary>
-    /// <param name="createResponse">The response of <see cref="CreateAsync"/>.</param>
-    /// <param name="optionType">One of <see cref="OptionType"/>.</param>
-    /// <returns>The delivery option, or null.</returns>
+    /// <summary>Finds the delivery option of an <see cref="OptionType"/> in a <see cref="CreateAsync"/> response, or null. Never charge its <c>cost</c>.</summary>
     public static JsonObject? FindOption(JsonObject createResponse, string optionType)
     {
         if (createResponse["delivery_options"] is not JsonArray deliveryOptions)
@@ -190,7 +177,7 @@ public sealed class Shipments : AbstractService
         }
 
         if (Params.Get(package, "currency") is { } currency
-            && !string.Equals(currency.ToString(), Currency.Eur, System.StringComparison.OrdinalIgnoreCase))
+            && !string.Equals(currency.ToString(), Currency.Eur, StringComparison.OrdinalIgnoreCase))
         {
             problems.Add("Only the euro (EUR) is accepted.");
         }
@@ -217,7 +204,9 @@ public sealed class Shipments : AbstractService
                 problems.Add($"Item {position}: description is required.");
             }
 
-            if (!Params.IsPositiveInteger(Params.Get(item, "quantity")))
+            if (Params.Get(item, "quantity") is not { ValueKind: JsonValueKind.Number } quantity
+                || !quantity.TryGetInt64(out var count)
+                || count < 1)
             {
                 problems.Add($"Item {position}: quantity must be an integer of at least 1.");
             }

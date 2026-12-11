@@ -52,15 +52,7 @@ internal sealed class HttpTransport
         this.sleeper = sleeper ?? ((delay, token) => Task.Delay(delay, token));
     }
 
-    /// <summary>Calls the API and returns the JSON object it answers.</summary>
-    /// <param name="method">HTTP method, upper case.</param>
-    /// <param name="path">Path starting with "/".</param>
-    /// <param name="query">Query parameters; null values are skipped.</param>
-    /// <param name="body">Body, serialized as JSON.</param>
-    /// <param name="idempotencyKey">Idempotency-Key header.</param>
-    /// <param name="authenticated">False for the public endpoints (tracking).</param>
-    /// <param name="retryable">True if the call can be safely replayed. Default: GET, or a write with an Idempotency-Key.</param>
-    /// <param name="cancellationToken">Cancels the call and any wait.</param>
+    /// <summary>Calls the API and returns the JSON object it answers; <c>retryable</c> defaults to a GET, or a write with an Idempotency-Key.</summary>
     internal async Task<JsonObject> SendAsync(
         string method,
         string path,
@@ -123,7 +115,7 @@ internal sealed class HttpTransport
                         throw ApiException.FromResponse(status, text, idempotencyKey is not null);
                     }
 
-                    await WaitAsync(attempt, RetryAfter(response), cancellationToken).ConfigureAwait(false);
+                    await WaitAsync(attempt, response, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
             }
@@ -177,20 +169,6 @@ internal sealed class HttpTransport
         return data as JsonObject ?? new JsonObject { ["value"] = data };
     }
 
-    private static TimeSpan? RetryAfter(HttpResponseMessage response)
-    {
-        if (!response.Headers.TryGetValues("Retry-After", out var values))
-        {
-            return null;
-        }
-
-        var raw = values.FirstOrDefault()?.Trim();
-
-        return raw is { Length: > 0 } && raw.All(c => c is >= '0' and <= '9') && double.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
-            ? TimeSpan.FromSeconds(seconds)
-            : null;
-    }
-
     private HttpRequestMessage BuildRequest(string method, string url, string? json, string? idempotencyKey, bool authenticated)
     {
         var request = new HttpRequestMessage(new HttpMethod(method), url);
@@ -215,22 +193,30 @@ internal sealed class HttpTransport
         return request;
     }
 
-    private Task WaitAsync(int attempt, TimeSpan? retryAfter, CancellationToken cancellationToken)
+    private Task WaitAsync(int attempt, HttpResponseMessage? response, CancellationToken cancellationToken)
     {
-        var delay = retryAfter ?? ExponentialBackoffWithJitter(attempt);
+        // A Retry-After in seconds wins over the backoff.
+        var header = response is not null && response.Headers.TryGetValues("Retry-After", out var values)
+            ? values.FirstOrDefault()?.Trim()
+            : null;
 
-        return sleeper(TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds, MaxWaitSeconds)), cancellationToken);
-    }
-
-    private static TimeSpan ExponentialBackoffWithJitter(int attempt)
-    {
-        var backoff = Math.Min(BackoffMaxSeconds, BackoffBaseSeconds * Math.Pow(2, attempt - 1));
-        double random;
-        lock (JitterSource)
+        double seconds;
+        if (header is { Length: > 0 } && double.TryParse(header, NumberStyles.None, CultureInfo.InvariantCulture, out var retryAfter))
         {
-            random = JitterSource.NextDouble();
+            seconds = retryAfter;
+        }
+        else
+        {
+            double random;
+            lock (JitterSource)
+            {
+                random = JitterSource.NextDouble();
+            }
+
+            var backoff = Math.Min(BackoffMaxSeconds, BackoffBaseSeconds * Math.Pow(2, attempt - 1));
+            seconds = backoff * (1 - BackoffJitter + (random * 2 * BackoffJitter));
         }
 
-        return TimeSpan.FromSeconds(backoff * (1 - BackoffJitter + (random * 2 * BackoffJitter)));
+        return sleeper(TimeSpan.FromSeconds(Math.Min(seconds, MaxWaitSeconds)), cancellationToken);
     }
 }

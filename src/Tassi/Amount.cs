@@ -31,9 +31,7 @@ public static class Amount
                 return text;
             case JsonNode node:
                 return NormalizeJson(node);
-            case int or long or short or byte or decimal:
-                return FromDecimal(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
-            case double or float:
+            case int or long or short or byte or decimal or double or float:
                 return FromDecimal(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
             default:
                 throw new ArgumentException("Unexpected amount: " + value.GetType().Name, nameof(value));

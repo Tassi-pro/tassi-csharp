@@ -65,7 +65,9 @@ public class ApiException : TassiException
             : $"HTTP error {statusCode} returned by the Tassi API";
 
         // The details carry the real reason: "Package invalid" alone says nothing.
-        var details = ErrorDetails(errors);
+        var details = errors
+            .SelectMany(pair => ReadMessages(pair.Value).Select(detail => pair.Key == "base" ? detail : $"{pair.Key}: {detail}"))
+            .ToList();
         var message = details.Count > 0 ? $"{summary}: {string.Join("; ", details)}" : summary;
 
         return statusCode switch
@@ -106,21 +108,6 @@ public class ApiException : TassiException
         var model = ScalarText(root["model"], stringOnly: true);
 
         return (messages, errors, model);
-    }
-
-    /// <summary>{base: ["..."], weight: ["..."]} gives ["...", "weight: ..."].</summary>
-    private static List<string> ErrorDetails(JsonObject errors)
-    {
-        var details = new List<string>();
-        foreach (var pair in errors)
-        {
-            foreach (var detail in ReadMessages(pair.Value))
-            {
-                details.Add(pair.Key == "base" ? detail : $"{pair.Key}: {detail}");
-            }
-        }
-
-        return details;
     }
 
     private static List<string> ReadMessages(JsonNode? raw)
