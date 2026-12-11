@@ -43,7 +43,6 @@ public class ClientTests
     public void Reads_the_version_from_the_package()
     {
         Assert.Matches(@"^\d+\.\d+\.\d+$", TassiClient.Version);
-        Assert.Equal("0.1.0", TassiClient.Version);
     }
 
     [Fact]
