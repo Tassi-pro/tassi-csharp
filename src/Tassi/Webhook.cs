@@ -45,6 +45,7 @@ public static class Webhook
     /// <param name="toleranceSeconds">Maximum accepted age, in seconds.</param>
     /// <param name="now">Current time in Unix seconds (for tests).</param>
     /// <returns>The event: <c>{id, type, created_at, data: {object: {...}}}</c>.</returns>
+    /// <exception cref="InvalidParametersException">No secret was provided.</exception>
     /// <exception cref="SignatureVerificationException">The signature is missing, invalid or too old.</exception>
     public static JsonObject ConstructEvent(
         string payload,
@@ -62,7 +63,7 @@ public static class Webhook
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException)
         {
-            throw new SignatureVerificationException("Unreadable webhook body: " + e.Message);
+            throw new SignatureVerificationException("Unreadable webhook body: " + e.Message, e);
         }
 
         if (parsed is not JsonObject root || root["id"] is null || root["type"] is null)
@@ -94,6 +95,7 @@ public static class Webhook
     /// <param name="secrets">The endpoint secrets: one, or two during a rotation.</param>
     /// <param name="toleranceSeconds">Maximum accepted age, in seconds.</param>
     /// <param name="now">Current time in Unix seconds (for tests).</param>
+    /// <exception cref="InvalidParametersException">No secret was provided.</exception>
     /// <exception cref="SignatureVerificationException">The signature is missing, invalid or too old.</exception>
     public static void Verify(
         string payload,
@@ -105,7 +107,7 @@ public static class Webhook
         var candidates = secrets.Where(secret => !string.IsNullOrEmpty(secret)).ToList();
         if (candidates.Count == 0)
         {
-            throw new SignatureVerificationException("No webhook secret provided.");
+            throw new InvalidParametersException("No webhook secret provided.");
         }
 
         var (timestamp, signatures) = ParseHeader(signatureHeader ?? string.Empty);

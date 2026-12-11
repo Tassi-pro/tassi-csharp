@@ -104,8 +104,9 @@ public class WebhookTests
     [Fact]
     public void Requires_a_secret()
     {
-        Assert.Throws<SignatureVerificationException>(() => Webhook.Verify(Payload, Header(), Array.Empty<string>(), now: Now));
-        Assert.Throws<SignatureVerificationException>(() => Webhook.Verify(Payload, Header(), string.Empty, now: Now));
+        Assert.Throws<InvalidParametersException>(() => Webhook.Verify(Payload, Header(), Array.Empty<string>(), now: Now));
+        Assert.Throws<InvalidParametersException>(() => Webhook.Verify(Payload, Header(), string.Empty, now: Now));
+        Assert.Throws<InvalidParametersException>(() => Webhook.ConstructEvent(Payload, Header(), string.Empty, now: Now));
     }
 
     [Theory]
@@ -138,6 +139,8 @@ public class WebhookTests
         const string body = "not json";
         var header = Webhook.SignatureHeader(body, Now, Secret);
 
-        Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(body, header, Secret, now: Now));
+        var error = Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(body, header, Secret, now: Now));
+
+        Assert.NotNull(error.InnerException);
     }
 }
