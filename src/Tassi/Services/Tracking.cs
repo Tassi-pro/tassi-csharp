@@ -15,10 +15,7 @@ public sealed class Tracking : AbstractService
     {
     }
 
-    /// <summary>Gets the tracking of a shipment.</summary>
-    /// <param name="trackingNumber">The tracking number, e.g. "TRK_D28A6BEF46281A67".</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{shipment, segments, tracking_events, progress}</c>.</returns>
+    /// <summary>Gets the tracking of a shipment by its number, e.g. "TRK_D28A6BEF46281A67": <c>{shipment, segments, tracking_events, progress}</c>.</summary>
     /// <exception cref="InvalidParametersException">The tracking number is empty.</exception>
     public Task<JsonObject> GetAsync(string trackingNumber, CancellationToken cancellationToken = default)
     {

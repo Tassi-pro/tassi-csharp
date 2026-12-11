@@ -31,9 +31,7 @@ public static class Amount
                 return text;
             case JsonNode node:
                 return NormalizeJson(node);
-            case int or long or short or byte or decimal:
-                return FromDecimal(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
-            case double or float:
+            case int or long or short or byte or decimal or double or float:
                 return FromDecimal(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
             default:
                 throw new ArgumentException("Unexpected amount: " + value.GetType().Name, nameof(value));
@@ -84,15 +82,22 @@ public static class Amount
 
     private static string? NormalizeJson(JsonNode node)
     {
-        var element = node.GetValue<JsonElement>();
-
-        return element.ValueKind switch
+        // Nodes built in code (JsonValue.Create(12.5m)) are not JsonElement-backed: ask for the type we want.
+        if (node is JsonValue value)
         {
-            JsonValueKind.Null => null,
-            JsonValueKind.String => element.GetString(),
-            JsonValueKind.Number => FromDecimal(element.GetDecimal()),
-            _ => throw new ArgumentException("Unexpected amount: " + element.ValueKind, nameof(node)),
-        };
+            if (value.TryGetValue<string>(out var text))
+            {
+                return text;
+            }
+
+            if (value.GetValueKind() == JsonValueKind.Number
+                && decimal.TryParse(value.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            {
+                return FromDecimal(number);
+            }
+        }
+
+        throw new ArgumentException("Unexpected amount: " + node.GetValueKind(), nameof(node));
     }
 
     private static string FromDecimal(decimal value) =>

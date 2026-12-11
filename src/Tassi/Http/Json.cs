@@ -1,3 +1,4 @@
+using System;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,7 +22,7 @@ internal static class Json
         {
             return JsonSerializer.SerializeToElement(value, Options);
         }
-        catch (System.Exception e) when (e is JsonException or System.NotSupportedException)
+        catch (Exception e) when (e is JsonException or NotSupportedException)
         {
             throw new TassiException("Request body could not be encoded as JSON: " + e.Message, e);
         }
@@ -33,7 +34,7 @@ internal static class Json
         {
             return JsonSerializer.Serialize(value, Options);
         }
-        catch (System.Exception e) when (e is JsonException or System.NotSupportedException)
+        catch (Exception e) when (e is JsonException or NotSupportedException)
         {
             throw new TassiException("Request body could not be encoded as JSON: " + e.Message, e);
         }

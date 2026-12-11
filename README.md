@@ -6,7 +6,7 @@ Official .NET library for the [Tassi](https://tassi.pro) logistics API. Server-s
 dotnet add package Tassi
 ```
 
-.NET 8 or .NET Standard 2.0 (.NET Framework 4.6.1+). The only dependency is `System.Text.Json` on .NET Standard.
+.NET 8 or .NET Standard 2.0 (.NET Framework 4.6.2+). The only dependency is `System.Text.Json` on .NET Standard.
 
 ## Quick start
 
@@ -14,7 +14,7 @@ dotnet add package Tassi
 using Tassi;
 using Tassi.Services;
 
-using var tassi = new TassiClient(
+var tassi = new TassiClient(
     Environment.GetEnvironmentVariable("TASSI_SECRET_KEY")!, // tassi_sec_…
     new TassiClientOptions { Environment = TassiEnvironment.Sandbox }); // or Production
 
@@ -34,6 +34,8 @@ await tassi.Shipments.ConfirmAsync(
     new RequestOptions { IdempotencyKey = IdempotencyKey.ForOrder("1001", "confirm") });
 ```
 
+Create one `TassiClient` and reuse it. To share connections with your app, pass an `HttpClient` from `IHttpClientFactory` in `TassiClientOptions.HttpClient`. The client only disposes the `HttpClient` it created.
+
 Responses are `JsonObject`s, exactly as the API sends them. Charge your customer the rate's `total_price`, never the delivery option's `cost` (it excludes the Tassi commission).
 
 Resources: `Rates`, `Shipments`, `Labels`, `Tracking`, `PickupPoints`, `WebhookEndpoints`, `Wallet`. For an endpoint not covered yet: `tassi.RequestAsync(method, path, …)`.
@@ -52,7 +54,11 @@ Reads and writes sent with an idempotency key are retried on network errors, 429
 
 ## Idempotency
 
-`CreateAsync`, `ConfirmAsync`, `CancelAsync` and the other writes take a `RequestOptions` with an `IdempotencyKey`. Without one, a random key is generated and reused across the retries. Use `IdempotencyKey.ForOrder(orderReference, step)` for a stable key per order step.
+These methods take a `RequestOptions` with an `IdempotencyKey`: `Shipments.CreateAsync`, `ConfirmAsync` and `CancelAsync`, `PickupPoints.CreateAsync`, `WebhookEndpoints.CreateAsync` and `RollSecretAsync`, and `RequestAsync`. Without one, a random key is generated and reused across the retries. Use `IdempotencyKey.ForOrder(orderReference, step)` for a stable key per order step.
+
+## Amounts
+
+Amounts are decimal strings (`"11.35"`), never `double`. Use `Amount.ToCents` and `Amount.Equals` to compare or add them.
 
 ## Webhooks
 
@@ -63,7 +69,7 @@ var evt = Webhook.ConstructEvent(
     Environment.GetEnvironmentVariable("TASSI_WEBHOOK_SECRET")!);
 ```
 
-Pass the raw body, before any JSON parsing. A bad or old signature throws `SignatureVerificationException`.
+Pass the raw body, before any JSON parsing. A bad or old signature throws `SignatureVerificationException`; a missing secret throws `InvalidParametersException`. After `WebhookEndpoints.RollSecretAsync`, pass both the old and the new secret (an `IEnumerable<string>`) until your endpoint has switched over.
 
 ## Documentation
 

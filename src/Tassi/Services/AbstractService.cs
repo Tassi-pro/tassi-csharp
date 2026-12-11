@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Globalization;
 using Tassi.Exceptions;
 using Tassi.Http;
 
@@ -21,20 +21,9 @@ public abstract class AbstractService
             throw new InvalidParametersException("An id must be a positive integer.");
         }
 
-        return id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return id.ToString(CultureInfo.InvariantCulture);
     }
 
     private protected static string Key(RequestOptions? options) =>
         options?.IdempotencyKey is { } key ? IdempotencyKey.Check(key) : IdempotencyKey.Random();
-
-    private protected static List<KeyValuePair<string, object?>> Query(params (string Name, object? Value)[] pairs)
-    {
-        var query = new List<KeyValuePair<string, object?>>();
-        foreach (var (name, value) in pairs)
-        {
-            query.Add(new KeyValuePair<string, object?>(name, value));
-        }
-
-        return query;
-    }
 }

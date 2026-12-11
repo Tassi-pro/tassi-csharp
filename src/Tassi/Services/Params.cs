@@ -37,10 +37,6 @@ internal static class Params
     /// <summary>A number, or a numeric string, of at least zero.</summary>
     internal static bool IsNonNegative(JsonElement? value) => TryNumber(value, out var number) && number >= 0;
 
-    /// <summary>An integer of at least 1.</summary>
-    internal static bool IsPositiveInteger(JsonElement? value) =>
-        value is { ValueKind: JsonValueKind.Number } number && number.TryGetInt64(out var integer) && integer >= 1;
-
     private static bool TryNumber(JsonElement? value, out double number)
     {
         number = 0;

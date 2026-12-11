@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,28 +16,45 @@ public sealed class Rates : AbstractService
     }
 
     /// <summary>
-    /// Gets the rates of every delivery option. The <c>total_price</c> of each option is the amount
-    /// to charge: it is held on the wallet at confirmation.
+    /// Gets the rates of every delivery option: <c>{rates, weights, international}</c>. The <c>total_price</c> of
+    /// each option is the amount to charge: it is held on the wallet at confirmation.
     /// </summary>
     /// <param name="parameters">
     /// <c>{pickup_point_id, destination: {country_code, ...}, package: {weight, dimensions?}}</c>,
     /// as a dictionary or an anonymous object.
     /// </param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{rates: [...], weights: {...}, international: bool}</c>.</returns>
     /// <exception cref="InvalidParametersException">A required field is missing.</exception>
     public Task<JsonObject> GetAsync(object parameters, CancellationToken cancellationToken = default)
     {
-        Validate(Json.ToElement(parameters));
+        var element = Json.ToElement(parameters);
+
+        var problems = new List<string>();
+        if (Params.IsBlank(Params.Get(element, "pickup_point_id")))
+        {
+            problems.Add("The pickup point is required.");
+        }
+
+        if (Params.IsBlank(Params.Get(Params.Get(element, "destination"), "country_code")))
+        {
+            problems.Add("The destination country is required.");
+        }
+
+        if (!Params.IsPositive(Params.Get(Params.Get(element, "package"), "weight")))
+        {
+            problems.Add("The package weight must be greater than 0 kg.");
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new InvalidParametersException(problems);
+        }
 
         // Creates nothing: safe to retry without a key.
-        return Transport.SendAsync("POST", "/rates", body: parameters, retryable: true, cancellationToken: cancellationToken);
+        return Transport.SendAsync("POST", "/rates", body: element, retryable: true, cancellationToken: cancellationToken);
     }
 
-    /// <summary>Finds the express, economy or standard rate in a <see cref="GetAsync"/> response.</summary>
-    /// <param name="response">The response of <see cref="GetAsync"/>.</param>
-    /// <param name="optionType">One of <see cref="OptionType"/>.</param>
-    /// <returns>The rate, or null.</returns>
+    /// <summary>Finds the rate of an <see cref="OptionType"/> in a <see cref="GetAsync"/> response, or null.</summary>
     public static JsonObject? Find(JsonObject response, string optionType)
     {
         if (response["rates"] is not JsonArray rates)
@@ -55,29 +71,5 @@ public sealed class Rates : AbstractService
         }
 
         return null;
-    }
-
-    private static void Validate(JsonElement parameters)
-    {
-        var problems = new List<string>();
-        if (Params.IsBlank(Params.Get(parameters, "pickup_point_id")))
-        {
-            problems.Add("The pickup point is required.");
-        }
-
-        if (Params.IsBlank(Params.Get(Params.Get(parameters, "destination"), "country_code")))
-        {
-            problems.Add("The destination country is required.");
-        }
-
-        if (!Params.IsPositive(Params.Get(Params.Get(parameters, "package"), "weight")))
-        {
-            problems.Add("The package weight must be greater than 0 kg.");
-        }
-
-        if (problems.Count > 0)
-        {
-            throw new InvalidParametersException(problems);
-        }
     }
 }

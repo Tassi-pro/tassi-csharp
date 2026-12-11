@@ -17,25 +17,15 @@ public sealed class Labels : AbstractService
     {
     }
 
-    /// <summary>Lists the labels of a package, most recent first.</summary>
-    /// <param name="packageId">The package id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{shipping_labels: [...]}</c>.</returns>
+    /// <summary>Lists the labels of a package, most recent first: <c>{shipping_labels}</c>.</summary>
     public Task<JsonObject> ListAsync(long packageId, CancellationToken cancellationToken = default) =>
         Transport.SendAsync("GET", $"/packages/{Id(packageId)}/shipping_labels", cancellationToken: cancellationToken);
 
-    /// <summary>Gets one label.</summary>
-    /// <param name="packageId">The package id.</param>
-    /// <param name="labelId">The label id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{shipping_label: {...}}</c>.</returns>
+    /// <summary>Gets one label of a package: <c>{shipping_label}</c>.</summary>
     public Task<JsonObject> GetAsync(long packageId, long labelId, CancellationToken cancellationToken = default) =>
         Transport.SendAsync("GET", $"/packages/{Id(packageId)}/shipping_labels/{Id(labelId)}", cancellationToken: cancellationToken);
 
-    /// <summary>Gets the most recent label ready to print.</summary>
-    /// <param name="packageId">The package id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The label, or null when none can be printed.</returns>
+    /// <summary>Gets the most recent label ready to print, or null when none can be.</summary>
     public async Task<JsonObject?> LatestAsync(long packageId, CancellationToken cancellationToken = default)
     {
         var response = await ListAsync(packageId, cancellationToken).ConfigureAwait(false);

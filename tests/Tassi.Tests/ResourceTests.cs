@@ -196,6 +196,25 @@ public class ShipmentTests
     }
 
     [Fact]
+    public async Task Accepts_numeric_strings_for_the_weight_and_the_unit_value()
+    {
+        var h = Make(Json(201, new { shipment = new { id = 1 }, delivery_options = Array.Empty<object>() }));
+        var parameters = Shipment(s =>
+        {
+            var package = (Dictionary<string, object?>)s["package"]!;
+            package["weight"] = "1.2";
+            package["items"] = new[]
+            {
+                new Dictionary<string, object?> { ["description"] = "Fabric", ["quantity"] = 2, ["unit_value"] = "15.50" },
+            };
+        });
+
+        await h.Client.Shipments.CreateAsync(parameters);
+
+        Assert.Single(h.Calls);
+    }
+
+    [Fact]
     public async Task Confirms_the_chosen_route()
     {
         var h = Make(Json(200, new { package = new { } }));

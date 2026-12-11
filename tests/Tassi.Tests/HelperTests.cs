@@ -21,6 +21,24 @@ public class AmountTests
     }
 
     [Fact]
+    public void Normalizes_nodes_built_in_code()
+    {
+        Assert.Equal("12.50", Amount.Normalize(JsonValue.Create(12.5m)));
+        Assert.Equal("12.50", Amount.Normalize(JsonValue.Create(12.5)));
+        Assert.Equal("5.00", Amount.Normalize(JsonValue.Create("5.00")));
+        Assert.Null(Amount.Normalize(JsonNode.Parse("null")));
+    }
+
+    [Fact]
+    public void Rejects_nodes_that_are_not_an_amount()
+    {
+        Assert.Throws<ArgumentException>(() => Amount.Normalize(new JsonObject()));
+        Assert.Throws<ArgumentException>(() => Amount.Normalize(new JsonArray()));
+        Assert.Throws<ArgumentException>(() => Amount.Normalize(JsonValue.Create(true)));
+        Assert.Throws<ArgumentException>(() => Amount.Normalize(JsonNode.Parse("true")));
+    }
+
+    [Fact]
     public void Handles_negative_amounts_and_small_values()
     {
         Assert.Equal(-1135, Amount.ToCents("-11.35"));

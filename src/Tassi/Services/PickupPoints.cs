@@ -16,30 +16,19 @@ public sealed class PickupPoints : AbstractService
     {
     }
 
-    /// <summary>Lists the pickup points.</summary>
-    /// <param name="page">Page number.</param>
-    /// <param name="serviceableOnly">Only the points a carrier currently serves.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{pickup_points: [...], meta: {...}}</c>.</returns>
+    /// <summary>Lists the pickup points, optionally only those a carrier currently serves: <c>{pickup_points, meta}</c>.</summary>
     public Task<JsonObject> ListAsync(int? page = null, bool serviceableOnly = false, CancellationToken cancellationToken = default) =>
         Transport.SendAsync(
             "GET",
             Path,
-            Query(("page", page), ("serviceable", serviceableOnly ? "1" : null)),
+            new Dictionary<string, object?> { ["page"] = page, ["serviceable"] = serviceableOnly ? "1" : null },
             cancellationToken: cancellationToken);
 
-    /// <summary>Gets a pickup point.</summary>
-    /// <param name="id">The pickup point id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{pickup_point: {...}}</c>.</returns>
+    /// <summary>Gets a pickup point: <c>{pickup_point}</c>.</summary>
     public Task<JsonObject> GetAsync(long id, CancellationToken cancellationToken = default) =>
         Transport.SendAsync("GET", $"{Path}/{Id(id)}", cancellationToken: cancellationToken);
 
-    /// <summary>Creates a pickup point.</summary>
-    /// <param name="pickupPoint">The fields; name, address, city and country_id are required. Give latitude and longitude.</param>
-    /// <param name="options">Idempotency key; a random one is generated when absent.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{pickup_point: {...}}</c>.</returns>
+    /// <summary>Creates a pickup point (name, address, city and country_id are required; give latitude and longitude): <c>{pickup_point}</c>.</summary>
     public Task<JsonObject> CreateAsync(object pickupPoint, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
         Transport.SendAsync(
             "POST",
@@ -48,11 +37,7 @@ public sealed class PickupPoints : AbstractService
             idempotencyKey: Key(options),
             cancellationToken: cancellationToken);
 
-    /// <summary>Updates a pickup point.</summary>
-    /// <param name="id">The pickup point id.</param>
-    /// <param name="pickupPoint">The fields to change.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><c>{pickup_point: {...}}</c>.</returns>
+    /// <summary>Updates a pickup point with the fields to change: <c>{pickup_point}</c>.</summary>
     public Task<JsonObject> UpdateAsync(long id, object pickupPoint, CancellationToken cancellationToken = default) =>
         // A PUT sets the same value again: replaying it is safe.
         Transport.SendAsync(
@@ -63,9 +48,6 @@ public sealed class PickupPoints : AbstractService
             cancellationToken: cancellationToken);
 
     /// <summary>Deletes a pickup point.</summary>
-    /// <param name="id">The pickup point id.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The API answer.</returns>
     public Task<JsonObject> DeleteAsync(long id, CancellationToken cancellationToken = default) =>
         Transport.SendAsync("DELETE", $"{Path}/{Id(id)}", retryable: true, cancellationToken: cancellationToken);
 }
