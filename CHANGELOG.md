@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2026-12-11
 
 - Fix: `Amount.Normalize` no longer throws `InvalidOperationException` for a `JsonValue` built in code, and rejects `JsonObject` and `JsonArray` with the documented `ArgumentException`.
 - Fix: `SignatureVerificationException` keeps the parser error as its inner exception when the webhook body is not JSON.
