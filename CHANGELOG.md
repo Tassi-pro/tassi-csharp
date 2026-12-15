@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `PackageStatus`: `on_hold`, `customs_hold` and `returning`.
+
 ## 0.1.1 - 2026-12-11
 
 - Fix: `Amount.Normalize` no longer throws `InvalidOperationException` for a `JsonValue` built in code, and rejects `JsonObject` and `JsonArray` with the documented `ArgumentException`.
