@@ -32,6 +32,15 @@ public static class PackageStatus
     /// <summary>A delivery attempt failed.</summary>
     public const string DeliveryAttempted = "delivery_attempted";
 
+    /// <summary>Kept after the last failed attempt, before going back to the sender.</summary>
+    public const string OnHold = "on_hold";
+
+    /// <summary>Stopped at customs, waiting for an action.</summary>
+    public const string CustomsHold = "customs_hold";
+
+    /// <summary>On its way back to the sender.</summary>
+    public const string Returning = "returning";
+
     /// <summary>Delivered.</summary>
     public const string Delivered = "delivered";
 
